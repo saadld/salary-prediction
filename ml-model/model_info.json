@@ -1,0 +1,19 @@
+{
+  "training_date": "2026-04-17T01:03:11",
+  "algorithm": "GradientBoostingRegressor",
+  "n_estimators": 200,
+  "max_depth": 5,
+  "n_samples": 4000,
+  "n_test": 800,
+  "mae": 14224,
+  "r2": 0.9364,
+  "features": [
+    "job",
+    "education",
+    "location",
+    "contract_type",
+    "sector",
+    "experience",
+    "skills_count"
+  ]
+}
