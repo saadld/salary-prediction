@@ -30,3 +30,8 @@ Thumbs.db
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# ML artifacts
+ml-model/model.pkl
+ml-model/data/
+ml-model/model_info.json

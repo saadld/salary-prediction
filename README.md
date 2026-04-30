@@ -17,7 +17,7 @@
 │  fetch POST /predict  (timeout 8s)                       │
 │         ▼                                                │
 │  ┌─────────────────────────────────────────────────┐     │
-│  │         FastAPI Backend  (localhost:8000)        │     │
+│  │         FastAPI Backend  (localhost:8000)       │     │
 │  │                                                 │     │
 │  │  1. Valide l'input (Pydantic)                   │     │
 │  │  2. skills[] → skills_count (premium)           │     │
