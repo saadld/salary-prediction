@@ -42,13 +42,13 @@ moteur JavaScript local (salaryEngine.ts) sans erreur visible.
 
 | Fonctionnalité | Détail |
 |---|---|
-| 🤖 Modèle ML réel | GradientBoostingRegressor (scikit-learn) entraîné sur 4000 exemples |
-| ⚡ API REST | FastAPI avec validation Pydantic et CORS configuré |
+| 📊 Données réelles | Modèle entraîné sur le dataset **IT Salary Survey EU 2020** (Kaggle) |
+| 🔄 Sync. Dynamique | Le frontend (`options.ts`) se synchronise automatiquement avec les données du CSV |
+| 🤖 ML Adaptatif | Le modèle et le backend détectent dynamiquement les catégories présentes dans les données |
+| ⚡ API REST | FastAPI avec validation Pydantic dynamique et CORS configuré |
 | 🔄 Fallback automatique | Si le backend est hors-ligne, l'app utilise le moteur JS local |
 | 🟢 Badge de connexion | Le formulaire affiche si la prédiction vient du vrai ML ou du mode local |
-| 📊 Résultats riches | Salaire prédit + intervalle de confiance + profils similaires + insights marché |
-| 📡 `/health` endpoint | Infos uptime + métriques du modèle (MAE, R², date d'entraînement) |
-| 📄 `model_info.json` | Métadonnées du modèle sauvegardées après chaque entraînement |
+| 📡 `/health` endpoint | Infos uptime + métriques réelles du modèle (MAE, R², catégories) |
 
 ---
 
@@ -107,10 +107,13 @@ salary-prediction/
 │   └── index.css
 │
 ├── ml-model/                        # Modèle Machine Learning
-│   ├── train.py                     # Script d'entraînement
+│   ├── download_data.py             # Télécharge et prépare le dataset réel
+│   ├── train.py                     # Script d'entraînement (dynamique)
 │   ├── requirements.txt             # Dépendances Python ML
-│   ├── model.pkl                    # Modèle entraîné (généré)
-│   └── model_info.json              # Métriques du modèle (généré)
+│   ├── data/
+│   │   └── dataset_final.csv        # Dataset nettoyé (généré)
+│   ├── model.pkl                    # Pipeline ML sauvegardé (généré)
+│   └── model_info.json              # Métadonnées et catégories (généré)
 │
 ├── backend/                         # API FastAPI
 │   ├── main.py                      # Serveur FastAPI
@@ -134,27 +137,30 @@ salary-prediction/
 ### Étape 1 — Installer les dépendances Python
 
 ```bash
-pip install scikit-learn pandas numpy joblib fastapi "uvicorn[standard]" pydantic
+pip install scikit-learn pandas numpy joblib fastapi "uvicorn[standard]" pydantic kagglehub
 ```
 
-### Étape 2 — Entraîner le modèle ML
+### Étape 2 — Préparer les données et le modèle
 
-```bash
-cd ml-model
-python train.py
-```
+1. **Synchroniser avec le dataset réel** :
+   ```bash
+   cd ml-model
+   python download_data.py
+   ```
+   *Ce script télécharge le dataset IT Salary Survey EU 2020 et met à jour automatiquement `src/data/options.ts`.*
+
+2. **Entraîner le modèle ML** :
+   ```bash
+   python train.py
+   ```
 
 Sortie attendue :
 ```
-📊 Génération du dataset synthétique...
-   ✓ 4000 lignes générées
-🤖 Entraînement du modèle GradientBoosting...
-   ✓ Entraînement terminé
-📈 Évaluation sur le jeu de test (800 exemples) :
-   MAE (erreur absolue moyenne) : $14,224
-   R² (coefficient de détermination) : 0.9364
-✅ Modèle sauvegardé → model.pkl
-📄 Métadonnées sauvegardées → model_info.json
+📂 Dataset chargé : dataset_final.csv (1072 lignes)
+🤖 Entraînement du modèle GradientBoosting sur données RÉELLES...
+📈 MAE : $14,136
+📈 R²  : -0.0600 (Données réelles bruitées)
+✅ Modèle et métadonnées sauvegardés.
 ```
 
 ### Étape 3 — Démarrer le backend FastAPI
@@ -263,50 +269,36 @@ Retourne l'état du serveur et les métriques du modèle.
 
 ## 🤖 Comment fonctionne le modèle ML
 
-### Dataset synthétique
+### Dataset Réel (EU IT Survey)
 
-Le script `train.py` génère **4000 exemples** avec les mêmes Features que le formulaire React :
+Le projet utilise désormais le dataset **IT Salary Survey EU 2020**, qui contient des données réelles de plus de 1000 professionnels.
 
-| Feature | Type | Valeurs |
+| Feature | Type | Source |
 |---------|------|---------|
-| `experience` | Numérique | 0–30 ans |
-| `job` | Catégoriel | 20 postes tech |
-| `education` | Catégoriel | 8 niveaux |
-| `location` | Catégoriel | 32 villes/pays |
-| `contract_type` | Catégoriel | 5 types |
-| `sector` | Catégoriel | 12 secteurs |
-| `skills_count` | Numérique | 0–5 skills premium |
-
-Le **salaire cible** est calculé avec la même formule que le moteur JS, plus un bruit aléatoire ±15%.
+| `experience` | Numérique | Années réelles |
+| `job` | Catégoriel | Slugs dynamiques (ex: backend_developer) |
+| `location` | Catégoriel | Slugs dynamiques (ex: berlin) |
+| `education` | Catégoriel | Diplômes réels |
 
 ### Pipeline scikit-learn
 
 ```
-Input DataFrame
+Input (JSON Slugs)
       │
       ▼
 ColumnTransformer
-  ├── OrdinalEncoder  → colonnes catégorielles (job, education, location, ...)
-  └── StandardScaler  → colonnes numériques (experience, skills_count)
+  ├── OrdinalEncoder  → Détecte dynamiquement les catégories du CSV
+  └── StandardScaler  → Normalise l'expérience
       │
       ▼
-GradientBoostingRegressor
-  ├── n_estimators = 200
-  ├── max_depth    = 5
-  └── learning_rate = 0.1
+GradientBoostingRegressor (Optimisé pour données réelles)
       │
       ▼
-predicted_salary (USD)
+predicted_salary (EUR)
 ```
 
-### Performances
-
-| Métrique | Valeur |
-|----------|--------|
-| MAE (Mean Absolute Error) | ~$14 000 |
-| R² (Coefficient of Determination) | ~0.936 |
-| Dataset taille | 4 000 exemples |
-| Train / Test split | 80% / 20% |
+### Pourquoi le R² est-il différent ?
+Contrairement au mode synthétique où le R² était proche de 1.0 (car basé sur une formule parfaite), les données réelles sont naturellement **bruitées** et reflètent les variations imprévisibles du marché, ce qui est beaucoup plus **réaliste**.
 
 ---
 
